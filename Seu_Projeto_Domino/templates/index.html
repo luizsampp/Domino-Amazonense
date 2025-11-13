@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Dominó Amazonense (Multi-Sala)</title>
+    
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.4/socket.io.js"></script>
+
+    <style>
+        /* Estilos específicos do Modo Treino (do seu HTML original) */
+        #modo-treino-container {
+            padding: 10px;
+            background: #3a3a3a;
+            border-radius: 5px;
+            margin-top: 15px;
+        }
+        #modo-treino-opcoes {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 10px;
+            font-size: 13px;
+        }
+        #modo-treino-opcoes label {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+        #modo-treino-opcoes select {
+            background: #555;
+            color: white;
+            border: 1px solid #777;
+            border-radius: 4px;
+            padding: 3px;
+        }
+        #btn-modo-treino {
+            padding: 10px 15px; 
+            background-color: #007bff; 
+            color: white; 
+            border: none; 
+            border-radius: 5px; 
+            font-size: 16px; 
+            width: 100%;
+            cursor: pointer;
+        }
+        #btn-modo-treino:hover {
+            background-color: #0056b3;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="main-lobby-overlay">
+        <div id="main-lobby-box">
+            <div id="main-lobby-header">
+                <h2>Salas Disponíveis</h2>
+                <div id="main-lobby-botoes">
+                    <button id="btn-refresh-list" title="Atualizar Lista">🔄</button>
+                    <button id="btn-show-create">Criar Sala</button>
+                </div>
+            </div>
+            
+            <div id="room-list">
+                <p style="padding: 15px; text-align: center; color: #888;">Carregando lista de salas...</p>
+            </div>
+            
+            <p id="main-lobby-error" class="erro"></p>
+        </div>
+    </div>
+    
+    <div id="create-room-overlay" class="hidden">
+        <div id="create-room-box">
+            <h3>Criar Nova Sala</h3>
+            <label for="create-sala-nome">Nome da Sala:</label>
+            <input type="text" id="create-sala-nome" placeholder="Ex: Sala do Zé">
+            
+            <label for="create-sala-senha">Senha (opcional):</label>
+            <input type="password" id="create-sala-senha" placeholder="Deixe em branco para uma sala pública">
+            
+            <div id="create-room-botoes">
+                <button id="btn-cancel-create">Cancelar</button>
+                <button id="btn-confirm-create">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+
+    <div id="game-screen" class="hidden">
+    
+        <div id="lobby-overlay">
+            <div id="lobby-box">
+                <h2>Escolha seu Lugar <button id="btn-reset-times-lobby">Resetar Nomes 🔄</button></h2>
+                <p>Combine com seus amigos quem senta onde para formar as duplas.</p>
+                <div id="lobby-slots">
+                    </div>
+                <div id="lobby-input">
+                    <label for="nome-input">Seu Nome:</label>
+                    <input type="text" id="nome-input" placeholder="Digite seu nome...">
+                </div>
+                <p id="lobby-erro" class="erro"></p>
+                
+                <div id="modo-treino-container">
+                    <hr style="border-color: #555; margin: 15px 0;">
+                    <div id="modo-treino-opcoes">
+                        <label>Parceiro (P3):
+                            <select id="diff-P3">
+                                <option value="Facil">Fácil</option>
+                                <option value="Medio" selected>Médio</option>
+                                <option value="Dificil">Difícil</option>
+                            </select>
+                        </label>
+                        <label>Oponente (P2):
+                            <select id="diff-P2">
+                                <option value="Facil" selected>Fácil</option>
+                                <option value="Medio">Médio</option>
+                                <option value="Dificil">Difícil</option>
+                            </select>
+                        </label>
+                        <label>Oponente (P4):
+                            <select id="diff-P4">
+                                <option value="Facil" selected>Fácil</option>
+                                <option value="Medio">Médio</option>
+                                <option value="Dificil">Difícil</option>
+                            </select>
+                        </label>
+                    </div>
+                    <button id="btn-modo-treino">
+                        Jogar Modo Treino (Solo vs Bots)
+                    </button>
+                </div>
+            </div>
+        </div>
+
+
+        <div id="qrcode-container">
+            <img src="{{ url_for('static', filename='qrcode.jpg') }}" alt="QR Code Pix">
+            <p>Faça sua doação para ajudar no desenvolvimento</p>
+        </div>
+
+        <div id="status-bar">
+            Status: <span id="status-conexao">Conectando...</span> | 
+            <span id="meu-status-nome">Você é um Espectador</span>
+            <button id="btn-disconnect">Sair da Sala</button> 
+        </div>
+
+        <div id="placar">
+            <span id="display-time-a">Time A</span>
+            <button class="btn-edit-time" data-time="A">✏️</button>
+            : 
+            <button class="btn-placar" id="btn-a-menos">-</button>
+            <span id="placar-a">0</span>
+            <button class="btn-placar" id="btn-a-mais">+</button>
+             | 
+            <span id="display-time-b">Time B</span>
+            <button class="btn-edit-time" data-time="B">✏️</button>
+            : 
+            <button class="btn-placar" id="btn-b-menos">-</button>
+            <span id="placar-b">0</span>
+            <button class="btn-placar" id="btn-b-mais">+</button>
+        </div>
+        
+        <div id="chat-container">
+            <div id="chat-messages">
+                <div class="chat-msg"><i>Bem-vindo ao Dominó!</i></div>
+            </div>
+            <input type="text" id="chat-input" placeholder="Digite sua mensagem...">
+            <button id="chat-send">Enviar</button>
+        </div>
+
+        <div id="mesa">
+            <div id="ponta-n" class="ponta vertical"><span>NORTE</span></div>
+            <div id="ponta-s" class="ponta vertical"><span>SUL</span></div>
+            <div id="ponta-l" class="ponta horizontal"><span>LESTE</span></div>
+            <div id="ponta-o" class="ponta horizontal"><span>OESTE</span></div>
+            
+            <div id="centro-mesa" class="ponta">
+                </div>
+        </div>
+        
+        <div id="minha-mao">
+            </div>
+        
+        <div id="controles">
+            <h3 id="jogador-da-vez">Aguardando...</h3>
+            
+            <button id="btn-voltar-jogada" disabled>◀</button>
+            <button id="btn-avancar-jogada" disabled>▶</button>
+            
+            <button id="btn-ready">Pronto (0/4)</button> 
+            <button id="btn-passar" disabled>PASSAR</button>
+            
+            <button id="btn-auto-score">Auto-Score ON</button> 
+            
+            <button id="btn-galo" disabled>Declarar Galo</button>
+            <button id="btn-dica" disabled>Pedir Dica 💡</button> 
+            <button id="btn-fechado">Jogo Fechado (0/4)</button>
+            <button id="btn-undo" disabled>Anular Jogada (0/4)</button>
+            <button id="btn-reiniciar">Pedir Reinício</button>
+            <p id="mensagem-servidor" class="mensagem"></p>
+            <p id="erro-servidor" class="erro"></p>
+        </div>
+
+        <div id="animacao-overlay" class="hidden">
+            <span id="animacao-emoji"></span>
+            <span id="animacao-texto"></span>
+        </div>
+
+        <div id="score-log-container">
+            <div id="score-log-header">Últimas Pontuações:</div>
+            <div id="score-log-messages">
+                </div>
+        </div>
+
+        <div id="creditos">
+            Desenvolvido por Luiz Antonio
+        </div>
+        
+        </div> <script>
+        // --- 1. CONEXÃO (v30.0) ---
+        const socket = io(); 
+
+        // --- 2. LÓGICA DO LOBBY PRINCIPAL (v30.0) ---
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            // Telas principais
+            const mainLobby = document.getElementById('main-lobby-overlay');
+            const gameScreen = document.getElementById('game-screen');
+            
+            // Elementos do Lobby Principal
+            const roomListDiv = document.getElementById('room-list');
+            const btnRefreshList = document.getElementById('btn-refresh-list');
+            const btnShowCreate = document.getElementById('btn-show-create');
+            const lobbyError = document.getElementById('main-lobby-error');
+            
+            // Elementos do Pop-up Criar Sala
+            const createRoomOverlay = document.getElementById('create-room-overlay');
+            const createSalaNome = document.getElementById('create-sala-nome');
+            const createSalaSenha = document.getElementById('create-sala-senha');
+            const btnConfirmCreate = document.getElementById('btn-confirm-create');
+            const btnCancelCreate = document.getElementById('btn-cancel-create');
+
+            // --- Ouvintes de Socket (Lobby Principal) ---
+
+            socket.on('atualizar_lista_salas', (salas) => {
+                roomListDiv.innerHTML = "";
+                if (salas.length === 0) {
+                    roomListDiv.innerHTML = "<p style='padding: 15px; text-align: center; color: #888;'>Nenhuma sala ativa. Crie a sua!</p>";
+                    return;
+                }
+                
+                salas.forEach(sala => {
+                    const salaDiv = document.createElement('div');
+                    salaDiv.className = 'sala-item';
+                    
+                    let status = sala.em_jogo ? '(Em Jogo)' : '';
+                    let senhaIcon = sala.tem_senha ? '🔒' : ''; // Ícone de cadeado
+                    
+                    salaDiv.innerHTML = `
+                        <span class="sala-nome" title="${sala.nome}">${sala.nome} ${senhaIcon}</span>
+                        <span class="sala-players">${sala.players}</span>
+                        <span class="sala-status">${status}</span>
+                    `;
+                    
+                    const joinBtn = document.createElement('button');
+                    joinBtn.textContent = 'Entrar';
+                    joinBtn.onclick = () => {
+                        let senha = null;
+                        if (sala.tem_senha) {
+                            senha = prompt(`Digite a senha para a sala "${sala.nome}":`);
+                            if (senha === null) return; // Cancelou
+                        }
+                        socket.emit('entrar_sala', { 'nome_sala': sala.id, 'senha': senha });
+                    };
+                    
+                    salaDiv.appendChild(joinBtn);
+                    roomListDiv.appendChild(salaDiv);
+                });
+            });
+
+            socket.on('erro_lobby', (data) => {
+                lobbyError.textContent = data.mensagem;
+                setTimeout(() => { lobbyError.textContent = ""; }, 3000);
+            });
+
+            // *** CORREÇÃO (v30.1) ***
+            // O servidor confirmou que entramos em uma sala
+            socket.on('entrou_na_sala', (data) => {
+                // Esconde Lobby Principal e Pop-ups
+                mainLobby.classList.add('hidden'); // <-- CORRIGIDO
+                createRoomOverlay.classList.add('hidden');
+                
+                // Mostra a Tela de Jogo
+                gameScreen.classList.remove('hidden'); // <-- CORRIGIDO
+                
+                // CHAMA A LÓGICA DO JOGO
+                iniciarLogicaDoJogo();
+            });
+            
+            // --- Cliques dos Botões (Lobby Principal) ---
+            
+            btnRefreshList.onclick = () => {
+                socket.emit('pedir_lista_salas');
+                roomListDiv.innerHTML = "<p style='padding: 15px; text-align: center; color: #888;'>Atualizando...</p>";
+            };
+            
+            btnShowCreate.onclick = () => {
+                createRoomOverlay.classList.remove('hidden');
+            };
+            
+            btnCancelCreate.onclick = () => {
+                 createRoomOverlay.classList.add('hidden');
+                 createSalaNome.value = "";
+                 createSalaSenha.value = "";
+            };
+            
+            btnConfirmCreate.onclick = () => {
+                const nome = createSalaNome.value.trim();
+                const senha = createSalaSenha.value.trim();
+                
+                if (!nome) {
+                    alert("O nome da sala não pode ser vazio.");
+                    return;
+                }
+                
+                socket.emit('criar_sala', { 
+                    'nome_sala': nome, 
+                    'senha': senha || null 
+                });
+                
+                btnCancelCreate.onclick(); // Fecha o pop-up
+            };
+
+        }); // Fim do DOMContentLoaded (Lobby Principal)
+
+
+        
+        // --- 3. LÓGICA DA TELA DE JOGO (v30.0) ---
+        
+        function iniciarLogicaDoJogo() {
+
+            // (Todo o seu script original vai aqui)
+            
+            let meuNomeInterno = ""; 
+            let meuDisplayNome = ""; 
+            let meuTurno = false;
+            let pecaSelecionada = null;
+            let galoDeclarado = false; 
+            let pedidoUndoAtivo = false;
+            let pedidoFechadoAtivo = false; 
+            let meuReadyStatus = false; 
+            let rodadaNum = 0; 
+            let pontuacaoAutomaticaAtiva = true; 
+
+            // --- Elementos da UI (Jogo) ---
+            const uiLobbyOverlay = document.getElementById('lobby-overlay'); 
+            const uiLobbySlots = document.getElementById('lobby-slots');     
+            const uiLobbyErro = document.getElementById('lobby-erro');       
+            const uiNomeInput = document.getElementById('nome-input');       
+            const uiBtnModoTreino = document.getElementById('btn-modo-treino'); 
+            
+            const uiDiffP2 = document.getElementById('diff-P2');
+            const uiDiffP3 = document.getElementById('diff-P3');
+            const uiDiffP4 = document.getElementById('diff-P4');
+            
+            const uiStatus = document.getElementById('status-conexao');
+            uiStatus.textContent = "Conectado!";
+            const uiMeuStatusNome = document.getElementById('meu-status-nome'); 
+            const uiBtnDisconnect = document.getElementById('btn-disconnect'); 
+            const uiPlacarA = document.getElementById('placar-a');
+            const uiPlacarB = document.getElementById('placar-b');
+            const uiDisplayTimeA = document.getElementById('display-time-a'); 
+            const uiDisplayTimeB = document.getElementById('display-time-b'); 
+            const uiMao = document.getElementById('minha-mao');
+            const uiJogadorDaVez = document.getElementById('jogador-da-vez');
+
+            const uiBtnVoltarJogada = document.getElementById('btn-voltar-jogada');
+            const uiBtnAvancarJogada = document.getElementById('btn-avancar-jogada');
+
+            const uiBtnReady = document.getElementById('btn-ready'); 
+            const uiBtnPassar = document.getElementById('btn-passar');
+            const uiBtnAutoScore = document.getElementById('btn-auto-score'); 
+            const uiBtnGalo = document.getElementById('btn-galo');
+            const uiBtnDica = document.getElementById('btn-dica'); 
+            const uiBtnUndo = document.getElementById('btn-undo');
+            const uiBtnReiniciar = document.getElementById('btn-reiniciar');
+            const uiBtnFechado = document.getElementById('btn-fechado'); 
+            const uiMsg = document.getElementById('mensagem-servidor');
+            const uiErro = document.getElementById('erro-servidor');
+            
+            const uiCentro = document.getElementById('centro-mesa');
+            const uiPontaN = document.getElementById('ponta-n');
+            const uiPontaS = document.getElementById('ponta-s');
+            const uiPontaL = document.getElementById('ponta-l');
+            const uiPontaO = document.getElementById('ponta-o');
+
+            const uiBtnAMenos = document.getElementById('btn-a-menos');
+            const uiBtnAMais = document.getElementById('btn-a-mais');
+            const uiBtnBMenos = document.getElementById('btn-b-menos');
+            const uiBtnBMais = document.getElementById('btn-b-mais');
+
+            const uiChatMessages = document.getElementById('chat-messages');
+            const uiChatInput = document.getElementById('chat-input');
+            const uiChatSend = document.getElementById('chat-send');
+            
+            const uiScoreLog = document.getElementById('score-log-messages'); 
+
+
+            // --- Ouvintes de Mensagens (Jogo) ---
+            
+            // Limpa ouvintes antigos para evitar duplicatas
+            socket.off('connect');
+            socket.off('sentou_com_sucesso');
+            socket.off('boas_vindas');
+            socket.off('atualizar_ready_status');
+            socket.off('erro');
+            socket.off('mensagem_servidor');
+            socket.off('mostrar_dica');
+            socket.off('atualizar_auto_score');
+            socket.off('atualizar_estado');
+            socket.off('sua_mao');
+            socket.off('mostrar_animacao');
+            socket.off('nova_pontuacao_log');
+            socket.off('reconstruir_log_pontos');
+            socket.off('mensagem_chat');
+            socket.off('force_reload');
+            
+            // (Início do seu código de ouvintes original)
+
+            socket.on('connect', () => {
+                uiStatus.textContent = "Conectado!";
+            });
+
+            socket.on('sentou_com_sucesso', (data) => {
+                meuNomeInterno = data.slot;
+                meuDisplayNome = data.nome;
+                uiLobbyOverlay.style.display = 'none'; 
+            });
+
+            socket.on('boas_vindas', (data) => {
+                // Apenas para pegar o SID
+            });
+
+            socket.on('atualizar_ready_status', (jogadores_prontos_lista) => {
+                const jogadores_prontos = jogadores_prontos_lista || [];
+                uiBtnReady.textContent = `Pronto (${jogadores_prontos.length}/4)`;
+                meuReadyStatus = jogadores_prontos.includes(meuNomeInterno);
+                
+                if (meuReadyStatus) {
+                    uiBtnReady.style.backgroundColor = 'lightgreen';
+                    uiBtnReady.style.color = 'black';
+                } else {
+                    uiBtnReady.style.backgroundColor = '';
+                    uiBtnReady.style.color = '';
+                }
+            });
+
+            socket.on('erro', (data) => {
+                uiErro.textContent = data.mensagem;
+                uiLobbyErro.textContent = data.mensagem;
+                setTimeout(() => { 
+                    uiErro.textContent = ""; 
+                    uiLobbyErro.textContent = "";
+                }, 3000);
+            });
+            
+            socket.on('mensagem_servidor', (msg) => {
+                uiMsg.textContent = msg;
+            });
+
+            socket.on('mostrar_dica', (data) => {
+                const razao = data.razao || "Tente esta jogada.";
+                if (data.ponta === 'PASSAR') {
+                    uiMsg.textContent = `DICA: ${razao}`;
+                } else {
+                    uiMsg.textContent = `DICA: Tente jogar ${data.peca} na ponta ${data.ponta}. Motivo: ${razao}`;
+                }
+            });
+
+            socket.on('atualizar_auto_score', (ativo) => {
+                pontuacaoAutomaticaAtiva = ativo;
+                if (ativo) {
+                    uiBtnAutoScore.textContent = 'Auto-Score ON';
+                    uiBtnAutoScore.classList.remove('inactive');
+                } else {
+                    uiBtnAutoScore.textContent = 'Auto-Score OFF';
+                    uiBtnAutoScore.classList.add('inactive');
+                }
+            });
+
+            socket.on('atualizar_estado', (estado) => {
+                if (estado.rodada_num !== rodadaNum && uiScoreLog) {
+                    uiScoreLog.innerHTML = "";
+                }
+
+                uiPlacarA.textContent = estado.placar.A;
+                uiPlacarB.textContent = estado.placar.B;
+                rodadaNum = estado.rodada_num || 0; 
+                
+                const isModoTreino = estado.is_modo_treino || false;
+                
+                pontuacaoAutomaticaAtiva = estado.pontuacao_automatica;
+                if (pontuacaoAutomaticaAtiva) {
+                    uiBtnAutoScore.textContent = 'Auto-Score ON';
+                    uiBtnAutoScore.classList.remove('inactive');
+                } else {
+                    uiBtnAutoScore.textContent = 'Auto-Score OFF';
+                    uiBtnAutoScore.classList.add('inactive');
+                }
+                
+                if (isModoTreino) {
+                    uiBtnVoltarJogada.style.display = 'inline-block';
+                    uiBtnAvancarJogada.style.display = 'inline-block';
+                    
+                    uiBtnVoltarJogada.disabled = !estado.pode_voltar;
+                    uiBtnAvancarJogada.disabled = !estado.pode_avancar;
+                } else {
+                    uiBtnVoltarJogada.style.display = 'none';
+                    uiBtnAvancarJogada.style.display = 'none';
+                }
+                
+                const display_team_names = estado.display_team_names || {'A': 'Time A', 'B': 'Time B'};
+                uiDisplayTimeA.textContent = display_team_names.A;
+                uiDisplayTimeB.textContent = display_team_names.B;
+
+                if (meuNomeInterno) { 
+                    let status_text = `Você é ${meuDisplayNome} (${meuNomeInterno})`;
+                    status_text = status_text.replace('Time A', display_team_names.A);
+                    status_text = status_text.replace('Time B', display_team_names.B);
+                    uiMeuStatusNome.textContent = status_text;
+                } else {
+                    uiMeuStatusNome.textContent = "Você é um Espectador";
+                }
+
+                desenharLobby(estado.display_names || {}, display_team_names);
+
+                meuTurno = (estado.jogador_da_vez === meuDisplayNome);
+                uiJogadorDaVez.textContent = `Vez de: ${estado.jogador_da_vez}`;
+                uiJogadorDaVez.style.color = meuTurno ? 'lightgreen' : 'white';
+                
+                if (!meuTurno || pecaSelecionada == null) {
+                    uiMsg.textContent = estado.mensagem;
+                }
+                
+                limparMesa();
+                desenharMesa(estado.mesa); 
+
+                const jogadores_prontos = estado.jogadores_prontos || [];
+                uiBtnReady.textContent = `Pronto (${jogadores_prontos.length}/4)`;
+                
+                if (!meuNomeInterno) {
+                    meuReadyStatus = false;
+                    uiBtnReady.disabled = true;
+                    if (rodadaNum === 0) {
+                        uiLobbyOverlay.style.display = 'flex';
+                    }
+                } else {
+                    meuReadyStatus = jogadores_prontos.includes(meuNomeInterno);
+                }
+            
+                if (meuReadyStatus) {
+                    uiBtnReady.style.backgroundColor = 'lightgreen';
+                    uiBtnReady.style.color = 'black';
+                } else {
+                    uiBtnReady.style.backgroundColor = '';
+                    uiBtnReady.style.color = '';
+                }
+                
+                if (isModoTreino) {
+                    uiBtnDica.style.display = 'inline-block'; 
+                } else {
+                    uiBtnDica.style.display = 'none'; 
+                }
+                
+                if (rodadaNum === 0) {
+                    uiBtnReady.disabled = !meuNomeInterno; 
+                    uiBtnPassar.disabled = true;
+                    uiBtnGalo.disabled = true;
+                    uiBtnDica.disabled = true; 
+                    uiBtnFechado.disabled = true;
+                    uiBtnUndo.disabled = true;
+                    uiBtnReiniciar.disabled = true; 
+                    uiJogadorDaVez.textContent = "Aguardando jogadores...";
+                    uiMao.innerHTML = ""; 
+                    
+                    if (!meuNomeInterno) {
+                         uiLobbyOverlay.style.display = 'flex';
+                    }
+                } else {
+                    uiBtnReady.disabled = true;
+                    uiBtnFechado.disabled = false;
+                    uiBtnReiniciar.disabled = false;
+                    uiBtnDica.disabled = !meuTurno || !isModoTreino; 
+                    uiLobbyOverlay.style.display = 'none';
+                }
+                
+                uiBtnAutoScore.disabled = !meuNomeInterno;
+                if(!meuNomeInterno) {
+                    uiBtnAutoScore.style.cursor = 'not-allowed';
+                } else {
+                    uiBtnAutoScore.style.cursor = 'pointer';
+                }
+
+                const pedidos_reinicio = estado.pedidos_reinicio || [];
+                if (pedidos_reinicio.length === 0) {
+                    uiBtnReiniciar.textContent = "Pedir Reinício";
+                } else {
+                    uiBtnReiniciar.disabled = pedidos_reinicio.includes(meuNomeInterno) || !meuNomeInterno; 
+                    uiBtnReiniciar.textContent = `Reiniciar (${pedidos_reinicio.length}/4)`;
+                }
+
+                const podeAnular = (estado.pode_anular || false) && (rodadaNum > 0);
+                uiBtnUndo.disabled = !podeAnular; 
+
+                if (!podeAnular) {
+                    uiBtnUndo.textContent = "Anular Jogada";
+                    uiBtnUndo.style.backgroundColor = '';
+                    uiBtnUndo.style.color = '';
+                    pedidoUndoAtivo = false; 
+                } else {
+                    const pedidos_undo = estado.pedidos_undo || [];
+                    uiBtnUndo.textContent = `Anular (${pedidos_undo.length}/4)`;
+                    pedidoUndoAtivo = pedidos_undo.includes(meuNomeInterno); 
+                    if (pedidoUndoAtivo) {
+                        uiBtnUndo.style.backgroundColor = 'lightgreen';
+                        uiBtnUndo.style.color = 'black';
+                    } else {
+                        uiBtnUndo.style.backgroundColor = '';
+                        uiBtnUndo.style.color = '';
+                    }
+                }
+
+                const pedidos_fechado = estado.pedidos_fechado || [];
+                uiBtnFechado.textContent = `Jogo Fechado (${pedidos_fechado.length}/4)`;
+                pedidoFechadoAtivo = pedidos_fechado.includes(meuNomeInterno); 
+                if (pedidoFechadoAtivo) {
+                    uiBtnFechado.style.backgroundColor = 'lightgreen';
+                    uiBtnFechado.style.color = 'black';
+                } else {
+                    uiBtnFechado.style.backgroundColor = '';
+                    uiBtnFechado.style.color = '';
+                }
+
+                const galoAtivo = (estado.galo_challenge != null);
+                if(galoAtivo) {
+                    uiBtnGalo.disabled = true;
+                    uiBtnGalo.textContent = "Galo Ativo!";
+                } else {
+                    uiBtnGalo.disabled = !meuTurno || (rodadaNum === 0);
+                    if (galoDeclarado) {
+                        galoDeclarado = false; 
+                        uiBtnGalo.style.backgroundColor = '';
+                        uiBtnGalo.style.color = '';
+                    }
+                    uiBtnGalo.textContent = "Declarar Galo";
+                }
+            });
+            
+            socket.on('sua_mao', (data) => {
+                if (rodadaNum === 0) {
+                    uiMao.innerHTML = "";
+                    return;
+                }
+                desenharMao(data.mao, data.jogadas_possiveis);
+                const podePassar = (data.jogadas_possiveis.length === 0);
+                const galoAtivo = (uiBtnGalo.textContent === "Galo Ativo!");
+                uiBtnPassar.disabled = !(meuTurno && (podePassar || galoAtivo));
+                if (!galoAtivo) {
+                    uiBtnGalo.disabled = !meuTurno || podePassar;
+                }
+                if (meuTurno && data.jogadas_possiveis.length === 1 && rodadaNum === 1) {
+                    const unicaJogada = data.jogadas_possiveis[0];
+                    const peca = unicaJogada[0]; 
+                    const ponta = unicaJogada[1];
+                    if (ponta === 'CENTRO') {
+                        uiMsg.textContent = `Sua única saída é [${peca[0]}|${peca[1]}]! Jogando automaticamente...`;
+                        setTimeout(() => {
+                            if(meuTurno) {
+                                pecaSelecionada = peca; 
+                                tentarJogar('CENTRO');
+                            }
+                        }, 1500);
+                    }
+                }
+            });
+
+            socket.on('mostrar_animacao', (data) => {
+                const overlay = document.getElementById('animacao-overlay');
+                const emojiEl = document.getElementById('animacao-emoji');
+                const textoEl = document.getElementById('animacao-texto');
+                if (data.tipo === 'galo') {
+                    emojiEl.textContent = '🐔';
+                    textoEl.textContent = 'GALO!';
+                    overlay.className = 'visible galo-anim'; 
+                } else if (data.tipo === 'passe') {
+                    emojiEl.textContent = '🚫'; 
+                    textoEl.textContent = `JOGADOR ${data.nome} PASSOU`;
+                    overlay.className = 'visible passe-anim';
+                }
+                setTimeout(() => {
+                    overlay.className = 'hidden';
+                }, 2500); 
+            });
+            
+            socket.on('nova_pontuacao_log', (data) => {
+                if (!uiScoreLog) { return; }
+                const div = document.createElement('div');
+                div.className = 'score-log-msg';
+                div.textContent = `${data.nome} marcou ${data.pontos} pontos.`;
+                uiScoreLog.appendChild(div);
+                while (uiScoreLog.children.length > 5) {
+                    uiScoreLog.removeChild(uiScoreLog.firstChild);
+                }
+            });
+            
+            socket.on('reconstruir_log_pontos', (logs) => {
+                if (!uiScoreLog) return;
+                uiScoreLog.innerHTML = "";
+                const logs_recentes = logs.slice(-5);
+                logs_recentes.forEach(data => {
+                    const div = document.createElement('div');
+                    div.className = 'score-log-msg';
+                    div.textContent = `${data.nome} marcou ${data.pontos} pontos.`;
+                    uiScoreLog.appendChild(div);
+                });
+            });
+
+            // --- Funções de Desenho (Jogo) ---
+
+            function desenharLobby(display_names, team_names) {
+                const ordem_slots = ['P1 (Time A)', 'P2 (Time B)', 'P3 (Time A)', 'P4 (Time B)'];
+                uiLobbySlots.innerHTML = ""; 
+                for (const slot of ordem_slots) {
+                    const nome_jogador = display_names[slot];
+                    const div = document.createElement('div');
+                    div.className = 'lobby-slot';
+                    const timeClass = (slot.includes('Time A')) ? 'time-a' : 'time-b';
+                    let display_slot_nome = slot;
+                    if (team_names) {
+                        display_slot_nome = display_slot_nome.replace('Time A', team_names.A);
+                        display_slot_nome = display_slot_nome.replace('Time B', team_names.B);
+                    }
+                    if (nome_jogador) {
+                        div.innerHTML = `<span class="slot-nome ${timeClass}">${display_slot_nome}</span> <span class="slot-jogador">${nome_jogador}</span>`;
+                    } else {
+                        div.innerHTML = `<span class="slot-nome ${timeClass}">${display_slot_nome}</span> <button class="btn-sentar" data-slot="${slot}">Sentar</button>`;
+                    }
+                    uiLobbySlots.appendChild(div);
+                }
+                document.querySelectorAll('.btn-sentar').forEach(btn => {
+                    btn.onclick = () => {
+                        const slot = btn.dataset.slot;
+                        const nome = uiNomeInput.value.trim();
+                        if (!nome) {
+                            uiLobbyErro.textContent = "Você precisa digitar um nome para sentar.";
+                            setTimeout(() => { uiLobbyErro.textContent = ""; }, 2000);
+                            return;
+                        }
+                        uiLobbyErro.textContent = "";
+                        socket.emit('sentar_no_slot', { 'slot': slot, 'nome': nome });
+                    };
+                });
+            }
+
+            function ehCarroca(peca) { return peca && peca[0] === peca[1]; }
+            function limparMesa() {
+                uiCentro.innerHTML = "";
+                uiPontaN.innerHTML = "<span>NORTE</span>";
+                uiPontaS.innerHTML = "<span>SUL</span>";
+                uiPontaL.innerHTML = "<span>LESTE</span>";
+                uiPontaO.innerHTML = "<span>OESTE</span>";
+            }
+            function criarPecaDiv(peca, orientacao = 'vertical') {
+                if (!peca || peca.length < 2) { return document.createElement('div'); }
+                const div = document.createElement('div');
+                div.className = `peca ${orientacao}`;
+                const p0_val = (typeof peca[0] === 'number') ? peca[0] : 0;
+                const p1_val = (typeof peca[1] === 'number') ? peca[1] : 0;
+                function criarMetade(valor) {
+                    let pips = '';
+                    for (let i = 0; i < 9; i++) { pips += '<div class="pip"></div>'; }
+                    return `<div class="pip-half pip-count-${valor}">${pips}</div>`;
+                }
+                div.innerHTML = `${criarMetade(p0_val)}<div class="divisor"></div>${criarMetade(p1_val)}`;
+                return div;
+            }
+            function desenharMesa(mesa) {
+                if (mesa.centro) {
+                    const orientacao = mesa.orientacao_centro || 'horizontal'; 
+                    uiCentro.appendChild(criarPecaDiv(mesa.centro, orientacao));
+                } else if (rodadaNum > 0) { 
+                    uiCentro.innerHTML = "<span class='centro-saida-aviso'>JOGAR SAÍDA AQUI</span>";
+                }
+                mesa.pontas_jogadas['N'].forEach(p => { uiPontaN.appendChild(criarPecaDiv([p[1], p[0]], ehCarroca(p) ? 'horizontal' : 'vertical')); });
+                mesa.pontas_jogadas['S'].forEach(p => { uiPontaS.appendChild(criarPecaDiv(p, ehCarroca(p) ? 'horizontal' : 'vertical')); });
+                mesa.pontas_jogadas['L'].forEach(p => { uiPontaL.appendChild(criarPecaDiv([p[1], p[0]], ehCarroca(p) ? 'vertical' : 'horizontal')); });
+                mesa.pontas_jogadas['O'].forEach(p => { uiPontaO.appendChild(criarPecaDiv(p, ehCarroca(p) ? 'vertical' : 'horizontal')); });
+                
+            }
+            function desenharMao(mao, jogadas_possiveis) {
+                uiMao.innerHTML = "";
+                const pecasJogaveis = new Set(jogadas_possiveis.map(j => JSON.stringify(j[0])));
+                mao.forEach(peca => {
+                    const pecaStr = JSON.stringify(peca);
+                    const div = criarPecaDiv(peca, 'vertical'); 
+                    const ehJogavel = pecasJogaveis.has(pecaStr);
+                    if (meuTurno && ehJogavel) {
+                        div.classList.add('jogavel');
+                        div.onclick = () => selecionarPeca(peca, div, jogadas_possiveis);
+                        div.oncontextmenu = (e) => {
+                            e.preventDefault(); 
+                            document.querySelectorAll('.peca.selecionada').forEach(p => p.classList.remove('selecionada'));
+                            pecaSelecionada = null;
+                            uiMsg.textContent = "";
+                            return false;
+                        };
+                    }
+                    uiMao.appendChild(div);
+                });
+            }
+            
+            // --- Lógica de Jogada (Cliente) ---
+            
+            function selecionarPeca(peca, div, jogadas_possiveis) {
+                if (!meuTurno || rodadaNum === 0) return;
+                document.querySelectorAll('.peca.selecionada').forEach(p => p.classList.remove('selecionada'));
+                div.classList.add('selecionada');
+                pecaSelecionada = peca;
+                const centroEstaVazio = uiCentro.innerHTML.includes("JOGAR SAÍDA AQUI") || uiCentro.innerHTML === "";
+                if (centroEstaVazio) {
+                    uiMsg.textContent = `Peça [${peca[0]}|${peca[1]}] selecionada. Clique no CENTRO para jogar.`;
+                } else {
+                    uiMsg.textContent = `Peça [${peca[0]}|${peca[1]}] selecionada. Clique na ponta para jogar.`;
+                }
+            }
+            function tentarJogar(ponta) {
+                if (!meuTurno || rodadaNum === 0) return;
+                if (!pecaSelecionada) {
+                    if (ponta !== 'CENTRO') {
+                        uiErro.textContent = "Selecione uma peça da sua mão primeiro.";
+                        setTimeout(() => { uiErro.textContent = ""; }, 2000);
+                    }
+                    return;
+                }
+                socket.emit('enviar_jogada', { 'peca': pecaSelecionada, 'ponta': ponta, 'declarou_galo': galoDeclarado });
+                pecaSelecionada = null;
+                galoDeclarado = false;
+                uiBtnGalo.style.backgroundColor = '';
+                uiBtnGalo.style.color = '';
+                uiBtnGalo.textContent = 'Declarar Galo';
+                uiMsg.textContent = "";
+            }
+            
+            // --- Eventos de Clique (Jogo) ---
+            
+            uiBtnModoTreino.onclick = () => {
+                const nome = uiNomeInput.value.trim();
+                if (!nome) {
+                    uiLobbyErro.textContent = "Você precisa digitar um nome para jogar.";
+                    setTimeout(() => { uiLobbyErro.textContent = ""; }, 2000);
+                    return;
+                }
+                uiLobbyErro.textContent = "";
+                const dificuldades = { 'P2': uiDiffP2.value, 'P3': uiDiffP3.value, 'P4': uiDiffP4.value };
+                socket.emit('iniciar_modo_treino', { 'nome': nome, 'dificuldades': dificuldades });
+            };
+            
+            document.getElementById('btn-reset-times-lobby').onclick = () => { socket.emit('resetar_nomes_times'); };
+
+            // *** BOTÃO MODIFICADO (v30.1 - CORRIGIDO) ***
+            uiBtnDisconnect.onclick = () => {
+                if (confirm('Tem certeza que quer sair desta sala e voltar ao lobby principal?')) {
+                    socket.emit('sair_da_sala'); 
+                    
+                    // Reseta a UI para o Lobby Principal
+                    document.getElementById('game-screen').classList.add('hidden'); // <-- CORRIGIDO
+                    document.getElementById('main-lobby-overlay').classList.remove('hidden'); // <-- CORRIGIDO
+                    
+                    socket.emit('pedir_lista_salas');
+                    
+                    meuNomeInterno = ""; 
+                    meuDisplayNome = ""; 
+                    meuTurno = false;
+                    pecaSelecionada = null;
+                    rodadaNum = 0;
+                }
+            };
+
+            uiBtnReady.onclick = () => {
+                if (!uiBtnReady.disabled) {
+                    meuReadyStatus = !meuReadyStatus;
+                    socket.emit('player_ready', { 'ativo': meuReadyStatus });
+                }
+            };
+
+            document.querySelectorAll('.btn-edit-time').forEach(btn => {
+                btn.onclick = () => {
+                    const time = btn.dataset.time;
+                    const nomeAtual = document.getElementById(`display-time-${time.toLowerCase()}`).textContent;
+                    const novoNome = prompt(`Mudar nome do Time ${time}:`, nomeAtual);
+                    if (novoNome && novoNome.trim() !== "") {
+                        socket.emit('mudar_nome_time', { 'time': time, 'nome': novoNome.trim() });
+                    }
+                };
+            });
+
+            uiCentro.onclick = () => tentarJogar('CENTRO');
+            uiPontaN.onclick = () => tentarJogar('N');
+            uiPontaS.onclick = () => tentarJogar('S');
+            uiPontaL.onclick = () => tentarJogar('L');
+            uiPontaO.onclick = () => tentarJogar('O');
+            
+            uiBtnPassar.onclick = () => { if (meuTurno && !uiBtnPassar.disabled) { socket.emit('enviar_passe', {}); } };
+            uiBtnReiniciar.onclick = () => { if (!uiBtnReiniciar.disabled) { socket.emit('pedir_reinicio', {}); uiBtnReiniciar.disabled = true; uiBtnReiniciar.textContent = "Reinício Solicitado"; } };
+            uiBtnDica.onclick = () => { if (!uiBtnDica.disabled) { socket.emit('pedir_dica'); } };
+
+            uiBtnGalo.onclick = () => {
+                if (!meuTurno || uiBtnGalo.disabled) return;
+                galoDeclarado = !galoDeclarado; 
+                if (galoDeclarado) {
+                    uiBtnGalo.style.backgroundColor = 'lightgreen';
+                    uiBtnGalo.style.color = 'black';
+                    uiBtnGalo.textContent = 'Galo ATIVADO';
+                    uiMsg.textContent = 'Galo ativado. Jogue sua pedra para confirmar.';
+                } else {
+                    uiBtnGalo.style.backgroundColor = '';
+                    uiBtnGalo.style.color = '';
+                    uiBtnGalo.textContent = 'Declarar Galo';
+                    uiMsg.textContent = '';
+                }
+            };
+
+            uiBtnUndo.onclick = () => { if (!uiBtnUndo.disabled) { pedidoUndoAtivo = !pedidoUndoAtivo; socket.emit('pedir_undo', { 'ativo': pedidoUndoAtivo }); } };
+            uiBtnFechado.onclick = () => { if (!uiBtnFechado.disabled) { pedidoFechadoAtivo = !pedidoFechadoAtivo; socket.emit('pedir_fechado', { 'ativo': pedidoFechadoAtivo }); } };
+            uiBtnVoltarJogada.onclick = () => { if (!uiBtnVoltarJogada.disabled) { socket.emit('voltar_jogada'); } };
+            uiBtnAvancarJogada.onclick = () => { if (!uiBtnAvancarJogada.disabled) { socket.emit('avancar_jogada'); } };
+            uiBtnAutoScore.onclick = () => { if (meuNomeInterno && !uiBtnAutoScore.disabled) { socket.emit('toggle_auto_score'); } };
+
+            uiBtnAMais.onclick = () => socket.emit('ajustar_placar', {'time': 'A', 'mudanca': 1});
+            uiBtnAMenos.onclick = () => socket.emit('ajustar_placar', {'time': 'A', 'mudanca': -1});
+            uiBtnBMais.onclick = () => socket.emit('ajustar_placar', {'time': 'B', 'mudanca': 1});
+            uiBtnBMenos.onclick = () => socket.emit('ajustar_placar', {'time': 'B', 'mudanca': -1});
+
+            // --- Eventos do Chat ---
+            function enviarMensagemChat() {
+                const msg = uiChatInput.value;
+                if (msg.trim() !== "") {
+                    socket.emit('enviar_chat', { 'mensagem': msg });
+                    uiChatInput.value = "";
+                }
+            }
+            uiChatSend.onclick = enviarMensagemChat;
+            uiChatInput.onkeypress = (e) => { if (e.key === 'Enter') { enviarMensagemChat(); } };
+
+            socket.on('mensagem_chat', (data) => {
+                const div = document.createElement('div');
+                const timeClass = (data.time === 'A') ? 'time-a' : (data.time === 'B') ? 'time-b' : 'espectador';
+                div.className = `chat-msg ${timeClass}`;
+                const nome = document.createTextNode(data.nome + ": ");
+                const mensagem = document.createTextNode(data.mensagem);
+                const spanNome = document.createElement('span');
+                spanNome.className = 'chat-nome';
+                spanNome.appendChild(nome);
+                div.appendChild(spanNome);
+                div.appendChild(mensagem);
+                uiChatMessages.appendChild(div);
+                uiChatMessages.scrollTop = uiChatMessages.scrollHeight; 
+            });
+
+            socket.on('force_reload', (data) => {
+                alert(data.mensagem || "O jogo foi reiniciado. A página será recarregada.");
+                socket.off('disconnect'); 
+                window.location.reload();
+            });
+            // --- Fim do código de jogo original ---
+            
+        } // ** Fim da função 'iniciarLogicaDoJogo()' **
+
+    </script>
+
+</body>
+</html>

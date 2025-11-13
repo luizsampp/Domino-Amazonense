@@ -1,0 +1,871 @@
+body {
+    background-color: #333;
+    color: white;
+    font-family: Arial, sans-serif;
+}
+
+/* --- Estilos do Lobby (DA SALA) --- */
+#lobby-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.85);
+    z-index: 200;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+#lobby-box {
+    background: #444;
+    padding: 20px;
+    border-radius: 10px;
+    border: 1px solid #777;
+    text-align: center;
+    width: 400px;
+}
+#lobby-box h2 {
+    margin-top: 0;
+}
+
+#lobby-slots {
+    margin: 20px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.lobby-slot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px;
+    background: #555;
+    border-radius: 5px;
+}
+.slot-nome {
+    font-weight: bold;
+}
+.slot-jogador {
+    color: #f0f0f0;
+    font-style: italic;
+}
+.btn-sentar {
+    padding: 5px 10px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    border: none;
+    border-radius: 4px;
+    background-color: #28a745;
+    color: white;
+}
+.btn-sentar:hover {
+    background-color: #218838;
+}
+
+#lobby-input {
+    margin-top: 15px;
+}
+#nome-input {
+    padding: 8px;
+    font-size: 16px;
+    width: 80%;
+    background: #333;
+    border: 1px solid #777;
+    color: white;
+    border-radius: 4px;
+}
+#lobby-erro {
+    margin-top: 10px;
+    height: 1.2em;
+}
+
+/* Estilo do botão de resetar nomes no lobby */
+#btn-reset-times-lobby {
+    font-size: 12px;
+    font-weight: normal;
+    background: #666;
+    color: white;
+    border: 1px solid #888;
+    border-radius: 4px;
+    cursor: pointer;
+    margin-left: 10px;
+    padding: 3px 8px;
+}
+#btn-reset-times-lobby:hover {
+    background: #777;
+}
+
+
+#status-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    background-color: #222;
+    padding: 5px;
+    font-size: 14px;
+    z-index: 100;
+}
+/* Cores dos times */
+.time-a {
+    color: #88ddff; 
+}
+.time-b {
+    color: #ffcc88; 
+}
+
+
+#placar {
+    /* --- LINHAS NOVAS --- */
+    position: fixed;     /* Fixa o placar na tela */
+    top: 30px;           /* Posição (30px abaixo do topo, para pular a status-bar) */
+    left: 0;
+    width: 100%;
+    background: #333;    /* Fundo para não ficar transparente sobre a mesa */
+    z-index: 99;         /* Garante que fique acima da mesa */
+    padding: 10px 0;     /* Adiciona um espaçamento interno */
+    /* --- FIM DAS NOVAS --- */
+    
+    text-align: center;
+    font-size: 24px;
+    font-weight: bold;
+    margin-top: 0;       /* Substitui o 'margin-top: 40px' */
+}
+
+#placar .btn-edit-time {
+    background: none;
+    border: none;
+    color: white;
+    cursor: pointer;
+    font-size: 14px;
+    opacity: 0.6;
+}
+#placar .btn-edit-time:hover {
+    opacity: 1;
+}
+#placar span { 
+    display: inline-block;
+    min-width: 50px;
+}
+
+
+.btn-placar {
+    font-size: 18px;
+    font-weight: bold;
+    cursor: pointer;
+    padding: 0 8px;
+    background-color: #555;
+    color: white;
+    border: 1px solid #888;
+    border-radius: 4px;
+}
+.btn-placar:hover {
+    background-color: #777;
+}
+
+
+/* --- Estilos do Chat --- */
+#chat-container {
+    position: fixed;
+    top: 50px;
+    left: 15px;
+    width: 280px;
+    height: 300px;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid #666;
+    border-radius: 5px;
+    z-index: 101;
+    display: flex;
+    flex-direction: column;
+}
+
+#chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px;
+    font-size: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.chat-msg {
+    color: #eee;
+    padding: 2px 4px;
+    border-radius: 3px;
+}
+.chat-msg .chat-nome {
+    font-weight: bold;
+}
+.chat-msg.time-a {
+    background-color: rgba(0, 100, 150, 0.2);
+}
+.chat-msg.time-a .chat-nome {
+    color: #88ddff;
+}
+.chat-msg.time-b {
+    background-color: rgba(150, 100, 0, 0.2);
+}
+.chat-msg.time-b .chat-nome {
+    color: #ffcc88;
+}
+.chat-msg.espectador .chat-nome {
+    color: #cccccc;
+    font-style: italic;
+}
+
+
+#chat-input {
+    width: calc(100% - 70px);
+    border: none;
+    padding: 8px;
+    background: #555;
+    color: white;
+    box-sizing: border-box; 
+}
+#chat-send {
+    width: 60px;
+    padding: 8px;
+    border: none;
+    background: #777;
+    color: white;
+    cursor: pointer;
+}
+#chat-send:hover {
+    background: #999;
+}
+
+
+#mesa {
+    position: relative;
+    width: 90vw;
+    
+    /* (MODIFICADO) Margem superior maior para pular o placar fixo */
+    margin: 90px auto 20px auto; 
+    
+    /* (MODIFICADO) Altura recalculada para o novo espaço */
+    height: calc(100vh - 280px); 
+    
+    overflow: auto;
+    cursor: grab;
+    background-color: darkgreen;
+    border: 10px solid saddlebrown;
+    border-radius: 10px;
+    padding: 1000px;
+    box-sizing: border-box; 
+}
+#mesa:active {
+    cursor: grabbing;
+}
+
+#mesa:active {
+    cursor: grabbing;
+}
+
+/* (Opcional, mas recomendado) Adicione isto para a "mãozinha" fechar ao clicar */
+#mesa:active {
+    cursor: grabbing;
+}
+
+#centro-mesa {
+    position: absolute;
+    top: 50%;  
+    left: 50%; 
+    transform: translate(-50%, -50%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 40; 
+}
+#centro-mesa:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+    cursor: pointer;
+}
+.centro-saida-aviso {
+    color: rgba(255, 255, 255, 0.4);
+    font-weight: bold;
+}
+
+
+/* --- Pontas --- */
+.ponta {
+    position: absolute;
+    border: 2px dashed rgba(255, 255, 255, 0.3);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 50; /* Peças das pontas ficam em cima */
+}
+.ponta > span { 
+    color: rgba(255, 255, 255, 0.4);
+    font-weight: bold;
+    position: absolute;
+    z-index: 1; 
+}
+.ponta:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+    cursor: pointer;
+}
+
+/* Direções de crescimento (CORRIGIDO) */
+#ponta-n { 
+    top: 50%;  /* <-- REVERTIDO (sem calc) */
+    left: 50%; /* <-- REVERTIDO (sem calc) */
+    transform: translate(-50%, calc(-100% - 17px)); 
+    flex-direction: column-reverse; 
+    min-width: 34px; min-height: 60px;
+}
+#ponta-s { 
+    top: 50%;  /* <-- REVERTIDO (sem calc) */
+    left: 50%; /* <-- REVERTIDO (sem calc) */
+    transform: translate(-50%, 17px); 
+    flex-direction: column; 
+    min-width: 34px; min-height: 60px;
+}
+#ponta-l { 
+    top: 50%;  /* <-- REVERTIDO (sem calc) */
+    left: 50%; /* <-- REVERTIDO (sem calc) */
+    transform: translate(calc(-100% - 30px), -50%); 
+    flex-direction: row-reverse; 
+    min-width: 60px; min-height: 34px;
+}
+#ponta-o { 
+    top: 50%;  /* <-- REVERTIDO (sem calc) */
+    left: 50%; /* <-- REVERTIDO (sem calc) */
+    transform: translate(30px, -50%); 
+    flex-direction: row; 
+    min-width: 60px; min-height: 34px;
+}
+
+
+/* --- Mão do Jogador --- */
+#minha-mao {
+    background-color: #444;
+    border-top: 2px solid #666;
+    padding: 10px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    position: fixed;
+    bottom: 50px;
+    width: 100%;
+    height: 120px; 
+    z-index: 98; /* <-- ADICIONADO AQUI */
+}
+
+/* --- Peça de Dominó --- */
+.peca {
+    background-color: white;
+    border: 1px solid #333;
+    border-radius: 5px;
+    display: flex; 
+    box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.4);
+    cursor: default;
+    transition: transform 0.1s ease-in-out;
+    position: relative;
+    color: black;
+    z-index: 10; /* (V28) Adicionado para ficar sobre o texto da ponta */
+}
+
+/* Peças na MESA (pequenas) */
+.peca.vertical {
+    width: 34px;
+    height: 60px;
+    flex-direction: column;
+}
+.peca.horizontal {
+    width: 60px;
+    height: 34px;
+    flex-direction: row;
+}
+
+/* Divisor */
+.peca .divisor {
+    background-color: black;
+}
+.peca.vertical .divisor {
+    width: 80%;
+    height: 2px;
+}
+.peca.horizontal .divisor {
+    width: 2px;
+    height: 80%;
+}
+
+/* Peças na MÃO (grandes) */
+#minha-mao .peca {
+    margin: 5px;
+}
+#minha-mao .peca.vertical {
+    width: 55px;
+    height: 100px;
+}
+#minha-mao .peca.horizontal {
+    width: 100px;
+    height: 55px;
+}
+
+
+/* --- Estados da Peça na Mão --- */
+.peca.jogavel {
+    cursor: pointer;
+    background-color: #f0f0f0;
+}
+.peca.jogavel:hover {
+    background-color: #ffffcc;
+}
+.peca.selecionada {
+    background-color: lightblue;
+    box-shadow: 0 0 15px 5px lightblue;
+}
+
+/* --- Estilo de Pips (Pontos) --- */
+.pip-half {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-rows: 1fr 1fr 1fr;
+    padding: 3px; 
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    min-height: 0; 
+    min-width: 0; 
+}
+.pip {
+    width: 8px; 
+    height: 8px; 
+    border-radius: 50%;
+    background-color: transparent; /* Escondido */
+    justify-self: center;
+    align-self: center;
+}
+#minha-mao .pip {
+    width: 12px;
+    height: 12px;
+}
+#minha-mao .pip-half {
+    padding: 5px;
+}
+
+/* Regras para MOSTRAR os pips */
+.pip-count-1 .pip:nth-child(5) { background-color: black; } 
+.pip-count-2 .pip:nth-child(1), 
+.pip-count-2 .pip:nth-child(9) { background-color: black; } 
+.pip-count-3 .pip:nth-child(1),
+.pip-count-3 .pip:nth-child(5),
+.pip-count-3 .pip:nth-child(9) { background-color: black; }
+.pip-count-4 .pip:nth-child(1), .pip-count-4 .pip:nth-child(3),
+.pip-count-4 .pip:nth-child(7), .pip-count-4 .pip:nth-child(9) { background-color: black; }
+.pip-count-5 .pip:nth-child(1), .pip-count-5 .pip:nth-child(3),
+.pip-count-5 .pip:nth-child(5),
+.pip-count-5 .pip:nth-child(7), .pip-count-5 .pip:nth-child(9) { background-color: black; }
+.pip-count-6 .pip:nth-child(1), .pip-count-6 .pip:nth-child(3), 
+.pip-count-6 .pip:nth-child(4), .pip-count-6 .pip:nth-child(6), 
+.pip-count-6 .pip:nth-child(7), .pip-count-6 .pip:nth-child(9) { background-color: black; } 
+
+/* --- Controles --- */
+#controles {
+    position: fixed;
+    bottom: 0;
+    width: 100%;
+    background: #222;
+    text-align: center;
+    padding: 5px 0;
+    height: 45px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 98; /* <-- ADICIONADO AQUI */
+}
+#controles h3 {
+    margin: 0 10px;
+}
+
+/* Estilos dos botões de ação */
+/* (V29) Adicionado #btn-voltar-jogada, #btn-avancar-jogada */
+#btn-passar, #btn-reiniciar, #btn-galo, #btn-undo, #btn-fechado, #btn-ready, #btn-dica, #btn-auto-score,
+#btn-voltar-jogada, #btn-avancar-jogada {
+    padding: 10px 15px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    border: none;
+    border-radius: 5px;
+    margin-left: 5px;
+}
+
+/* (V29) Adicionado #btn-voltar-jogada, #btn-avancar-jogada */
+#btn-passar:disabled, #btn-reiniciar:disabled, #btn-galo:disabled, #btn-undo:disabled, #btn-fechado:disabled, #btn-ready:disabled, #btn-dica:disabled,
+#btn-voltar-jogada:disabled, #btn-avancar-jogada:disabled {
+    background-color: #777;
+    cursor: not-allowed;
+}
+
+/* (V28) Regra específica para #btn-auto-score quando desabilitado (espectador) */
+#btn-auto-score:disabled {
+    background-color: #777;
+    cursor: not-allowed;
+}
+
+/* (V29) Estilos dos botões Voltar/Avançar */
+#btn-voltar-jogada, #btn-avancar-jogada {
+    background-color: #6c757d; /* Cinza */
+    color: white;
+    padding: 10px 12px; /* Um pouco mais fino */
+    font-size: 16px;
+    display: none; /* Escondido por padrão, JS mostra no modo solo */
+}
+#btn-voltar-jogada:hover:not(:disabled), 
+#btn-avancar-jogada:hover:not(:disabled) {
+    background-color: #5a6268;
+}
+
+
+/* (V28) Novas regras de cor para #btn-auto-score */
+#btn-auto-score {
+    background-color: #28a745; /* Verde (ON) */
+    color: white;
+}
+#btn-auto-score.inactive {
+    background-color: #c00; /* Vermelho (OFF) */
+}
+
+#btn-ready {
+    background-color: #28a745; /* verde */
+    color: white;
+}
+
+#btn-reiniciar {
+    background-color: #c00;
+    color: white;
+}
+#btn-galo {
+    background-color: #008cba;
+    color: white;
+}
+#btn-undo {
+    background-color: #e6e600;
+    color: black;
+}
+#btn-fechado {
+    background-color: #ff8c00; 
+    color: white;
+}
+
+#btn-dica {
+    background-color: #007bff; /* Azul */
+    color: white;
+}
+
+
+.mensagem { color: lightgreen; margin: 0 10px; font-size: 0.9em;}
+.erro { color: red; margin: 0 10px; font-size: 0.9em;}
+
+/* --- ESTILOS PARA QR CODE E CRÉDITOS --- */
+#qrcode-container {
+    position: fixed;
+    top: 50px; 
+    right: 15px;
+    z-index: 101;
+    width: 100px; 
+    text-align: center; 
+}
+#qrcode-container p {
+    font-size: 11px;
+    color: #ccc;
+    margin: 5px 0 0 0;
+    line-height: 1.2;
+}
+
+#qrcode-container img {
+    width: 135px;
+    height: 135px;
+    opacity: 0.8; 
+    border-radius: 5px;
+}
+
+#creditos {
+    position: fixed;
+    bottom: 15px; 
+    left: 15px;
+    font-size: 12px;
+    color: #aaa;
+    z-index: 1; 
+}
+
+
+#btn-disconnect {
+    margin-left: 10px;
+    background: #dc3545; /* vermelho */
+    color: white;
+    border: 1px solid #ff8888;
+    border-radius: 3px;
+    cursor: pointer;
+    font-size: 12px;
+}
+#btn-disconnect:hover {
+    background: #c82333;
+}
+
+/* (V28) --- Estilos do Log de Pontuação --- */
+#score-log-container {
+    position: fixed;
+    bottom: 55px; /* Acima dos controles */
+    left: 15px;
+    width: 280px; /* Mesmo do chat */
+    height: 150px; /* Altura para 5 logs + header */
+    background: rgba(0,0,0,0.3);
+    border: 1px solid #666;
+    border-radius: 5px;
+    z-index: 101;
+    display: flex;
+    flex-direction: column;
+    font-size: 13px;
+}
+#score-log-header {
+    padding: 5px 8px;
+    font-weight: bold;
+    background: #222;
+    color: #ccc;
+    border-bottom: 1px solid #666;
+}
+#score-log-messages {
+    flex: 1;
+    overflow: hidden; /* Não precisa de scroll, vamos gerenciar */
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.score-log-msg {
+    background-color: rgba(0, 150, 0, 0.2);
+    padding: 2px 4px;
+    border-radius: 3px;
+    color: #9f9;
+    font-weight: bold;
+}
+/* --- Fim dos Estilos do Log --- */
+
+
+/* --- Estilos de Animação (Galo / Passe) --- */
+#animacao-overlay {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 300; /* Em cima de tudo */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 30px;
+    border-radius: 15px;
+    background: rgba(0, 0, 0, 0.75);
+    
+    visibility: hidden;
+    opacity: 0;
+    transition: visibility 0s 1s, opacity 1s ease-out;
+}
+#animacao-overlay.hidden {
+    visibility: hidden;
+    opacity: 0;
+    transition: visibility 0s 0.5s, opacity 0.5s ease-out;
+}
+#animacao-overlay.visible {
+    visibility: visible;
+    opacity: 1;
+    transition: opacity 0.2s ease-in;
+    
+    animation: thump 0.3s ease-out;
+}
+#animacao-emoji {
+    font-size: 100px;
+}
+#animacao-texto {
+    font-size: 24px;
+    font-weight: bold;
+    color: white;
+    margin-top: 10px;
+    text-align: center;
+}
+#animacao-overlay.galo-anim #animacao-texto {
+    color: #ffc107; /* Amarelo/Laranja */
+}
+#animacao-overlay.passe-anim #animacao-texto {
+    color: #dc3545; /* Vermelho */
+}
+
+@keyframes thump {
+    from { transform: translate(-50%, -50%) scale(0.5); }
+    to { transform: translate(-50%, -50%) scale(1); }
+}
+
+
+/* ==================================================================
+   NOVOS ESTILOS (v30.0) - LOBBY PRINCIPAL DE MÚLTIPLAS SALAS
+==================================================================
+*/
+
+/* Overlay do Lobby Principal */
+#main-lobby-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.9);
+    z-index: 500; /* Mais alto que o lobby da sala */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: white;
+}
+#main-lobby-box {
+    background: #3a3a3a;
+    padding: 20px 30px;
+    border-radius: 10px;
+    border: 1px solid #777;
+    width: 500px;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+}
+#main-lobby-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #666;
+    padding-bottom: 10px;
+}
+#main-lobby-header h2 {
+    margin: 0;
+}
+#main-lobby-botoes button {
+    padding: 8px 12px;
+    font-size: 14px;
+    cursor: pointer;
+    border: none;
+    border-radius: 5px;
+    margin-left: 10px;
+}
+#btn-refresh-list {
+    background-color: #007bff;
+    color: white;
+}
+#btn-show-create {
+    background-color: #28a745;
+    color: white;
+}
+
+/* Lista de Salas */
+#room-list {
+    flex: 1;
+    overflow-y: auto;
+    margin-top: 15px;
+    background: #2f2f2f;
+    border-radius: 5px;
+}
+.sala-item {
+    display: grid;
+    /* Colunas: Nome (flex), Jogadores, Status/Senha, Botão */
+    grid-template-columns: 1fr 60px 70px 80px;
+    align-items: center;
+    padding: 12px 15px;
+    border-bottom: 1px solid #444;
+}
+.sala-item:last-child {
+    border-bottom: none;
+}
+.sala-nome {
+    font-weight: bold;
+    font-size: 1.1em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.sala-players, .sala-status {
+    color: #ccc;
+    font-size: 0.9em;
+    text-align: center;
+}
+.sala-item button {
+    padding: 5px 10px;
+    background-color: #6c757d;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+}
+.sala-item button:hover {
+    background-color: #5a6268;
+}
+
+#main-lobby-error {
+    color: #ff6b6b;
+    margin-top: 10px;
+    height: 1.2em;
+    text-align: center;
+    font-weight: bold;
+}
+
+/* Overlay de Criar Sala */
+#create-room-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.7);
+    z-index: 501; /* Acima do lobby */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+#create-room-box {
+    background: #444;
+    padding: 20px;
+    border-radius: 8px;
+    border: 1px solid #777;
+    text-align: center;
+}
+#create-room-box h3 {
+    margin-top: 0;
+}
+#create-room-box input {
+    display: block;
+    width: 250px;
+    padding: 8px;
+    margin: 10px 0;
+    background: #333;
+    border: 1px solid #777;
+    color: white;
+    border-radius: 4px;
+}
+#create-room-botoes {
+    margin-top: 15px;
+}
+#create-room-botoes button {
+     padding: 8px 12px;
+     font-size: 14px;
+     cursor: pointer;
+     border: none;
+     border-radius: 5px;
+     margin: 0 5px;
+}
+#btn-confirm-create {
+    background-color: #28a745;
+    color: white;
+}
+#btn-cancel-create {
+    background-color: #dc3545;
+    color: white;
+}
+
+/* Classe utilitária */
+.hidden {
+    display: none !important;
+}
